@@ -1,0 +1,2425 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Focus Hours Tracker</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-soft: #fbfbfd;
+      --border: #e5e7eb;
+      --border-strong: #d6d9df;
+      --text: #1f1f1f;
+      --muted: #666b76;
+      --muted-2: #8a909b;
+      --blue: #0067c0;
+      --blue-hover: #0059ad;
+      --blue-soft: #e8f2ff;
+      --green: #18a058;
+      --green-soft: #e8f7ef;
+      --yellow: #b7791f;
+      --yellow-soft: #fff5df;
+      --red: #d13438;
+      --red-soft: #fff0f0;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      --radius: 12px;
+      --radius-lg: 16px;
+      --sidebar: 278px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 12% 92%, rgba(129, 213, 155, 0.18), transparent 28%),
+        radial-gradient(circle at 92% 8%, rgba(0, 103, 192, 0.08), transparent 24%),
+        var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, Tahoma, Arial, sans-serif;
+      overflow-x: hidden;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.985);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    input,
+    select {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      border-radius: 8px;
+      padding: 10px 12px;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(0, 103, 192, 0.13);
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar) 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: rgba(245, 246, 250, 0.82);
+      border-inline-end: 1px solid var(--border);
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 100vh;
+      position: sticky;
+      top: 0;
+      backdrop-filter: blur(20px);
+    }
+
+    .app-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px 12px;
+      font-size: 14px;
+      color: #2d2d2d;
+      direction: ltr;
+      justify-content: flex-end;
+    }
+
+    .clock-icon {
+      width: 20px;
+      height: 20px;
+      display: inline-grid;
+      place-items: center;
+      border: 1.8px solid #4b5563;
+      border-radius: 999px;
+      position: relative;
+      flex: 0 0 auto;
+    }
+
+    .clock-icon::before {
+      content: "";
+      width: 1.5px;
+      height: 6px;
+      background: #4b5563;
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      transform-origin: bottom;
+      transform: rotate(0deg);
+      border-radius: 999px;
+    }
+
+    .clock-icon::after {
+      content: "";
+      width: 1.5px;
+      height: 6px;
+      background: #4b5563;
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      transform-origin: bottom;
+      transform: rotate(52deg);
+      border-radius: 999px;
+    }
+
+    .nav {
+      display: grid;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .nav-item {
+      display: grid;
+      grid-template-columns: 24px 1fr;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 8px;
+      color: #232323;
+      text-decoration: none;
+      position: relative;
+      direction: ltr;
+      text-align: left;
+    }
+
+    .nav-item span:last-child {
+      direction: rtl;
+      text-align: right;
+    }
+
+    .nav-item.active {
+      background: #e9e9ef;
+    }
+
+    .nav-item.active::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 11px;
+      width: 4px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--blue);
+    }
+
+    .nav-icon {
+      font-size: 20px;
+      display: inline-flex;
+      justify-content: center;
+    }
+
+    .sidebar-bottom {
+      margin-top: auto;
+      display: grid;
+      gap: 4px;
+      padding-bottom: 6px;
+    }
+
+    .main {
+      padding: 48px 36px 34px;
+      max-width: 1260px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(360px, 1fr) minmax(330px, 420px);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .column {
+      display: grid;
+      gap: 16px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.82);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .card-inner {
+      padding: 20px;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 650;
+      letter-spacing: -0.2px;
+    }
+
+    .more {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: transparent;
+      color: #202020;
+      font-size: 21px;
+      display: inline-grid;
+      place-items: center;
+    }
+
+    .more:hover {
+      background: #f1f2f4;
+    }
+
+    .focus-card {
+      min-height: 528px;
+      display: grid;
+      align-content: center;
+      text-align: center;
+    }
+
+    .focus-content {
+      width: min(500px, 100%);
+      margin: 0 auto;
+      padding: 30px 30px 34px;
+    }
+
+    .focus-title {
+      margin: 0 0 10px;
+      font-size: clamp(25px, 3vw, 31px);
+      letter-spacing: -0.4px;
+      font-weight: 700;
+    }
+
+    .focus-subtitle {
+      color: var(--muted);
+      line-height: 1.55;
+      font-size: 16px;
+      margin: 0 auto 28px;
+      max-width: 450px;
+    }
+
+    .mode-tabs {
+      width: fit-content;
+      margin: 0 auto 18px;
+      padding: 4px;
+      background: #f1f2f4;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+
+    .mode-tab {
+      min-width: 120px;
+      height: 38px;
+      border-radius: 8px;
+      background: transparent;
+      color: #252525;
+      font-weight: 600;
+    }
+
+    .mode-tab.active {
+      background: #fff;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    .duration-box {
+      margin: 0 auto 18px;
+      width: 230px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      background: #fff;
+      display: grid;
+      grid-template-columns: 1fr 58px;
+      min-height: 108px;
+    }
+
+    .duration-main {
+      display: grid;
+      place-items: center;
+      padding: 12px;
+      border-inline-end: 1px solid var(--border);
+    }
+
+    .duration-value {
+      direction: ltr;
+      font-size: 50px;
+      line-height: 1;
+      font-weight: 400;
+      letter-spacing: -2px;
+    }
+
+    .duration-label {
+      color: var(--muted);
+      font-size: 14px;
+      margin-top: 2px;
+    }
+
+    .duration-controls {
+      display: grid;
+      grid-template-rows: 1fr 1fr;
+    }
+
+    .duration-controls button {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      color: #4a4a4a;
+      font-size: 25px;
+    }
+
+    .duration-controls button:last-child {
+      border-bottom: 0;
+    }
+
+    .duration-controls button:hover {
+      background: #f5f5f5;
+    }
+
+    .big-time {
+      direction: ltr;
+      font-size: clamp(50px, 8vw, 82px);
+      line-height: 1;
+      font-weight: 300;
+      letter-spacing: -3px;
+      margin: 14px 0 10px;
+      color: #202020;
+    }
+
+    .session-meta {
+      color: var(--muted);
+      min-height: 25px;
+      margin: 0 0 20px;
+      font-size: 15px;
+    }
+
+    .break-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 auto 28px;
+      color: #222;
+      font-size: 16px;
+    }
+
+    .check {
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border: 1px solid #9da3ad;
+      border-radius: 6px;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .check:checked {
+      border-color: var(--blue);
+      background: var(--blue);
+    }
+
+    .check:checked::after {
+      content: "✓";
+      color: white;
+      font-weight: 700;
+      font-size: 17px;
+    }
+
+    .primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      min-height: 42px;
+      padding: 0 18px;
+      border-radius: 6px;
+      background: var(--blue);
+      color: white;
+      font-weight: 600;
+    }
+
+    .primary:hover {
+      background: var(--blue-hover);
+    }
+
+    .secondary {
+      min-height: 42px;
+      padding: 0 16px;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      color: #252525;
+      font-weight: 600;
+    }
+
+    .secondary:hover {
+      background: #f5f5f5;
+    }
+
+    .danger {
+      min-height: 42px;
+      padding: 0 16px;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid #efb6b8;
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    .danger:hover {
+      background: var(--red-soft);
+    }
+
+    .button-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .play {
+      width: 0;
+      height: 0;
+      border-top: 9px solid transparent;
+      border-bottom: 9px solid transparent;
+      border-inline-start: 14px solid white;
+      display: inline-block;
+    }
+
+    .pause-icon {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .pause-icon::before,
+    .pause-icon::after {
+      content: "";
+      width: 5px;
+      height: 16px;
+      background: currentColor;
+      border-radius: 2px;
+    }
+
+    .todo-card {
+      min-height: 260px;
+    }
+
+    .todo-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .todo-mark {
+      color: var(--blue);
+      font-size: 27px;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .todo-form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+
+    .tasks {
+      display: grid;
+      gap: 8px;
+      max-height: 230px;
+      overflow: auto;
+      padding-inline-end: 3px;
+    }
+
+    .task {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      padding: 10px;
+      border-radius: 9px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      text-align: right;
+    }
+
+    .task.done .task-text {
+      color: var(--muted-2);
+      text-decoration: line-through;
+    }
+
+    .task button {
+      background: transparent;
+      color: var(--red);
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+    }
+
+    .task button:hover {
+      background: var(--red-soft);
+    }
+
+    .right-card {
+      min-height: 260px;
+    }
+
+    .daily-grid {
+      display: grid;
+      grid-template-columns: 1fr 160px 1fr;
+      gap: 14px;
+      align-items: center;
+      text-align: center;
+      margin-top: 12px;
+    }
+
+    .daily-side .label {
+      color: #222;
+      font-size: 16px;
+      margin-bottom: 6px;
+    }
+
+    .daily-side strong {
+      display: block;
+      direction: ltr;
+      font-size: 42px;
+      font-weight: 650;
+      line-height: 1;
+    }
+
+    .daily-side span {
+      display: block;
+      color: #222;
+      font-size: 16px;
+      margin-top: 8px;
+    }
+
+    .progress-circle {
+      width: 160px;
+      height: 160px;
+      border-radius: 999px;
+      background: conic-gradient(var(--blue) 0deg, #f4f4f6 0deg);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      margin: 0 auto;
+      position: relative;
+    }
+
+    .progress-circle::before {
+      content: "";
+      position: absolute;
+      width: 122px;
+      height: 122px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+    }
+
+    .circle-content {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      gap: 5px;
+      text-align: center;
+    }
+
+    .circle-content span {
+      font-size: 16px;
+      color: #222;
+    }
+
+    .circle-content strong {
+      direction: ltr;
+      font-size: 38px;
+      line-height: 1;
+      font-weight: 650;
+    }
+
+    .completed-text {
+      text-align: center;
+      color: #222;
+      margin: 14px 0 0;
+      font-size: 16px;
+      direction: rtl;
+    }
+
+    .reports-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .mini-stat {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 86px;
+    }
+
+    .mini-stat small {
+      display: block;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .mini-stat strong {
+      display: block;
+      direction: ltr;
+      font-size: 27px;
+      text-align: right;
+      letter-spacing: -0.5px;
+    }
+
+    .mini-stat.positive {
+      background: var(--green-soft);
+      border-color: #b9e8cf;
+    }
+
+    .mini-stat.warning {
+      background: var(--yellow-soft);
+      border-color: #f0d99c;
+    }
+
+    .mini-stat.bad {
+      background: var(--red-soft);
+      border-color: #f0bbbb;
+    }
+
+    .chart {
+      width: 100%;
+      height: 185px;
+      display: block;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: linear-gradient(#fff, #fbfbfc);
+    }
+
+    .history {
+      max-height: 285px;
+      overflow: auto;
+      display: grid;
+      gap: 8px;
+      padding-inline-end: 4px;
+    }
+
+    .history-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-soft);
+    }
+
+    .history-item small {
+      color: var(--muted);
+      display: block;
+      margin-top: 4px;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .history-time {
+      direction: ltr;
+      font-weight: 650;
+      color: #222;
+    }
+
+    .manual-grid {
+      display: grid;
+      grid-template-columns: 1fr 0.7fr 0.7fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+
+    .folders-grid {
+      display: grid;
+      gap: 10px;
+      max-height: 420px;
+      overflow: auto;
+      padding-inline-end: 4px;
+    }
+
+    .month-folder {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      border-radius: 13px;
+      padding: 12px;
+      display: grid;
+      gap: 10px;
+    }
+
+    .month-folder.active {
+      border-color: rgba(0, 103, 192, 0.45);
+      background: var(--blue-soft);
+    }
+
+    .folder-top {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: start;
+    }
+
+    .folder-name {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 650;
+    }
+
+    .folder-icon {
+      width: 30px;
+      height: 24px;
+      border-radius: 5px;
+      background: #f3c34e;
+      position: relative;
+      box-shadow: inset 0 -2px 0 rgba(0,0,0,0.08);
+      flex: 0 0 auto;
+    }
+
+    .folder-icon::before {
+      content: "";
+      position: absolute;
+      top: -5px;
+      right: 4px;
+      width: 14px;
+      height: 7px;
+      border-radius: 4px 4px 0 0;
+      background: #e6b43f;
+    }
+
+    .folder-meta {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+      line-height: 1.5;
+    }
+
+    .folder-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: flex-start;
+    }
+
+    .folder-actions button {
+      min-height: 34px;
+      padding: 0 10px;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+
+    .month-note {
+      min-height: 76px;
+      resize: vertical;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      line-height: 1.6;
+    }
+
+    .month-note:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(0, 103, 192, 0.13);
+    }
+
+    .archive-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .archive-pill {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 10px;
+    }
+
+    .archive-pill small {
+      display: block;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .archive-pill strong {
+      display: block;
+      direction: ltr;
+      text-align: right;
+      font-size: 20px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      width: min(420px, calc(100vw - 40px));
+      background: #202020;
+      color: #fff;
+      border-radius: 10px;
+      padding: 13px 15px;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.18);
+      transform: translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.22s ease;
+      z-index: 30;
+      line-height: 1.65;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .muted-note {
+      color: var(--muted);
+      line-height: 1.7;
+      margin: 10px 0 0;
+      font-size: 13px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 1100px) {
+      :root {
+        --sidebar: 86px;
+      }
+
+      .nav-item {
+        grid-template-columns: 1fr;
+        justify-items: center;
+        gap: 2px;
+        padding: 8px 6px;
+        min-height: 64px;
+      }
+
+      .nav-item span:last-child {
+        font-size: 11px;
+        text-align: center;
+      }
+
+      .nav-item.active::before {
+        left: 0;
+      }
+
+      .app-title {
+        justify-content: center;
+      }
+
+      .app-title span:last-child {
+        display: none;
+      }
+    }
+
+    @media (max-width: 900px) {
+      .app {
+        display: block;
+      }
+
+      .sidebar {
+        min-height: auto;
+        position: static;
+        border-inline-end: 0;
+        border-bottom: 1px solid var(--border);
+      }
+
+      .nav,
+      .sidebar-bottom {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .sidebar-bottom {
+        margin-top: 0;
+      }
+
+      .main {
+        padding: 22px 14px 28px;
+      }
+
+      .layout {
+        grid-template-columns: 1fr;
+      }
+
+      .daily-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .manual-grid,
+      .settings-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .focus-content {
+        padding: 22px 14px 26px;
+      }
+
+      .mode-tab {
+        min-width: 96px;
+      }
+
+      .duration-box {
+        width: 210px;
+      }
+
+      .reports-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .todo-form {
+        grid-template-columns: 1fr;
+      }
+
+      .button-row {
+        display: grid;
+      }
+
+      .button-row button {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="app-title">
+        <span class="clock-icon"></span>
+        <span>Focus Hours</span>
+      </div>
+
+      <nav class="nav">
+        <a class="nav-item active" href="#focus">
+          <span class="nav-icon">◎</span>
+          <span>جلسة تركيز</span>
+        </a>
+        <a class="nav-item" href="#reports">
+          <span class="nav-icon">▦</span>
+          <span>التقارير</span>
+        </a>
+        <a class="nav-item" href="#archive">
+          <span class="nav-icon">📁</span>
+          <span>الأرشيف</span>
+        </a>
+        <a class="nav-item" href="#history">
+          <span class="nav-icon">◴</span>
+          <span>السجل</span>
+        </a>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <a class="nav-item" href="#settings">
+          <span class="nav-icon">⚙</span>
+          <span>الإعدادات</span>
+        </a>
+        <a class="nav-item" href="#backup">
+          <span class="nav-icon">⇄</span>
+          <span>نسخ احتياطي</span>
+        </a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="layout">
+        <div class="column">
+          <section id="focus" class="card focus-card">
+            <div class="card-head card-inner" style="padding-bottom:0;">
+              <div></div>
+              <button class="more" title="المزيد">…</button>
+            </div>
+
+            <div class="focus-content">
+              <h1 class="focus-title" id="mainTitle">Get ready to focus</h1>
+              <p class="focus-subtitle" id="mainSubtitle">
+                شغّل جلسة تركيز واحسب وقتك تلقائيًا. تقدر تستخدمها كـ Timer أو Stopwatch.
+              </p>
+
+              <div class="mode-tabs">
+                <button id="timerModeBtn" class="mode-tab active">Timer</button>
+                <button id="stopwatchModeBtn" class="mode-tab">Stopwatch</button>
+              </div>
+
+              <div id="timerSetup" class="duration-box">
+                <div class="duration-main">
+                  <div>
+                    <div id="durationValue" class="duration-value">200</div>
+                    <div class="duration-label">mins</div>
+                  </div>
+                </div>
+                <div class="duration-controls">
+                  <button id="durationUp" title="زيادة">⌃</button>
+                  <button id="durationDown" title="تقليل">⌄</button>
+                </div>
+              </div>
+
+              <div id="runningTime" class="big-time hidden">00:00:00</div>
+
+              <p id="sessionMeta" class="session-meta">You’ll have 7 breaks</p>
+
+              <label class="break-row" id="breakRow">
+                <input id="skipBreaks" class="check" type="checkbox" />
+                <span>Skip breaks</span>
+              </label>
+
+              <div class="button-row">
+                <button id="startPauseBtn" class="primary">
+                  <span id="startIcon" class="play"></span>
+                  <span id="startText">Start focus session</span>
+                </button>
+                <button id="saveBtn" class="secondary" disabled>احفظ الجلسة</button>
+                <button id="resetBtn" class="danger">إعادة ضبط</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="card todo-card">
+            <div class="card-inner">
+              <div class="card-head">
+                <div class="todo-header">
+                  <span class="todo-mark">✓</span>
+                  <h2 class="card-title">To Do</h2>
+                </div>
+                <button class="more">…</button>
+              </div>
+
+              <div class="todo-form">
+                <input id="taskInput" type="text" placeholder="اكتب المهمة اللي هتشتغل عليها..." />
+                <button id="addTaskBtn" class="secondary">إضافة</button>
+              </div>
+
+              <div id="tasksList" class="tasks"></div>
+              <p id="emptyTasks" class="muted-note">
+                ضيف مهمة واربط وقتك بحاجة واضحة. ده هيساعدك تعرف الساعات راحت في إيه.
+              </p>
+            </div>
+          </section>
+
+          <section id="history" class="card">
+            <div class="card-inner">
+              <div class="card-head">
+                <h2 class="card-title">إضافة يدوية وسجل سريع</h2>
+                <button class="more">…</button>
+              </div>
+
+              <div class="manual-grid">
+                <div>
+                  <label for="manualDate">اليوم</label>
+                  <input id="manualDate" type="date" />
+                </div>
+                <div>
+                  <label for="manualHours">ساعات</label>
+                  <input id="manualHours" type="number" min="0" step="0.25" placeholder="2" />
+                </div>
+                <div>
+                  <label for="manualMinutes">دقائق</label>
+                  <input id="manualMinutes" type="number" min="0" max="59" step="1" placeholder="30" />
+                </div>
+                <button id="addManualBtn" class="primary">إضافة</button>
+              </div>
+
+              <p class="muted-note">لو نسيت تشغل التايمر، ضيف الساعات يدويًا هنا.</p>
+            </div>
+          </section>
+        </div>
+
+        <div class="column">
+          <section class="card right-card">
+            <div class="card-inner">
+              <div class="card-head">
+                <h2 class="card-title">Daily progress</h2>
+                <button class="more" title="تعديل الهدف">✎</button>
+              </div>
+
+              <div class="daily-grid">
+                <div class="daily-side">
+                  <div class="label">Yesterday</div>
+                  <strong id="yesterdayMinutes">0</strong>
+                  <span>minutes</span>
+                </div>
+
+                <div id="dailyCircle" class="progress-circle">
+                  <div class="circle-content">
+                    <span>Daily goal</span>
+                    <strong id="dailyGoalHours">8</strong>
+                    <span>hours</span>
+                  </div>
+                </div>
+
+                <div class="daily-side">
+                  <div class="label">Streak</div>
+                  <strong id="streakDays">0</strong>
+                  <span>days</span>
+                </div>
+              </div>
+
+              <p class="completed-text" id="completedToday">Completed: 0 minutes</p>
+            </div>
+          </section>
+
+          <section id="reports" class="card">
+            <div class="card-inner">
+              <div class="card-head">
+                <h2 class="card-title">التقارير والأداء</h2>
+                <button class="more">…</button>
+              </div>
+
+              <div class="reports-grid">
+                <div class="mini-stat">
+                  <small>إجمالي الشهر</small>
+                  <strong id="monthTotal">0.0h</strong>
+                </div>
+                <div class="mini-stat">
+                  <small>هدف الشهر</small>
+                  <strong id="monthGoal">240h</strong>
+                </div>
+                <div id="planBox" class="mini-stat">
+                  <small>فرقك عن الخطة</small>
+                  <strong id="planDiff">0.0h</strong>
+                </div>
+                <div class="mini-stat">
+                  <small>المطلوب يوميًا</small>
+                  <strong id="requiredDaily">0.0h</strong>
+                </div>
+              </div>
+
+              <canvas id="weekChart" class="chart" width="760" height="260"></canvas>
+              <p id="performanceMessage" class="muted-note">ابدأ أول جلسة عشان يظهر تقييم الأداء.</p>
+            </div>
+          </section>
+
+          <section id="settings" class="card">
+            <div class="card-inner">
+              <div class="card-head">
+                <h2 class="card-title">الإعدادات</h2>
+                <button class="more">…</button>
+              </div>
+
+              <div class="settings-grid">
+                <div>
+                  <label for="monthInput">الشهر</label>
+                  <input id="monthInput" type="month" />
+                </div>
+                <div>
+                  <label for="monthlyGoalInput">هدف الشهر بالساعات</label>
+                  <input id="monthlyGoalInput" type="number" min="1" step="1" value="240" />
+                </div>
+                <button id="saveSettingsBtn" class="primary">حفظ</button>
+              </div>
+
+              <p class="muted-note">
+                الهدف اليومي بيتحسب تلقائيًا من هدف الشهر وعدد أيام الشهر. هدف 240 ساعة ≈ 8 ساعات يوميًا.
+              </p>
+            </div>
+          </section>
+
+          <section id="archive" class="card">
+            <div class="card-inner">
+              <div class="card-head">
+                <h2 class="card-title">أرشيف الشهور</h2>
+                <button class="more">…</button>
+              </div>
+
+              <div class="archive-summary">
+                <div class="archive-pill">
+                  <small>الشهر المفتوح</small>
+                  <strong id="openedFolderName">—</strong>
+                </div>
+                <div class="archive-pill">
+                  <small>عدد الفولدرات</small>
+                  <strong id="foldersCount">0</strong>
+                </div>
+                <div class="archive-pill">
+                  <small>إجمالي كل الشهور</small>
+                  <strong id="allTimeHours">0.0h</strong>
+                </div>
+              </div>
+
+              <div id="foldersList" class="folders-grid"></div>
+              <p id="emptyFolders" class="muted-note">لسه مفيش فولدرات. أول ما تسجل وقت في شهر، هيظهر هنا تلقائيًا.</p>
+            </div>
+          </section>
+
+          <section id="backup" class="card">
+            <div class="card-inner">
+              <div class="card-head">
+                <h2 class="card-title">النسخ الاحتياطي</h2>
+                <button class="more">…</button>
+              </div>
+
+              <div class="button-row" style="justify-content:flex-start;">
+                <button id="exportBtn" class="secondary">تصدير JSON</button>
+                <button id="importBtn" class="secondary">استيراد JSON</button>
+                <button id="clearMonthBtn" class="danger">مسح الشهر</button>
+                <button id="clearAllBtn" class="danger">مسح الكل</button>
+              </div>
+
+              <input id="importFile" class="hidden" type="file" accept=".json,application/json" />
+              <p class="muted-note">البيانات محفوظة على المتصفح فقط باستخدام LocalStorage.</p>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-inner">
+              <div class="card-head">
+                <h2 class="card-title">آخر الجلسات</h2>
+                <button class="more">…</button>
+              </div>
+              <div id="historyList" class="history"></div>
+              <p id="emptyHistory" class="muted-note">لسه مفيش جلسات محفوظة.</p>
+            </div>
+          </section>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "focus_hours_tracker_windows_style_v1";
+
+    const el = {
+      timerModeBtn: document.getElementById("timerModeBtn"),
+      stopwatchModeBtn: document.getElementById("stopwatchModeBtn"),
+      timerSetup: document.getElementById("timerSetup"),
+      durationValue: document.getElementById("durationValue"),
+      durationUp: document.getElementById("durationUp"),
+      durationDown: document.getElementById("durationDown"),
+      runningTime: document.getElementById("runningTime"),
+      sessionMeta: document.getElementById("sessionMeta"),
+      breakRow: document.getElementById("breakRow"),
+      skipBreaks: document.getElementById("skipBreaks"),
+      startPauseBtn: document.getElementById("startPauseBtn"),
+      startIcon: document.getElementById("startIcon"),
+      startText: document.getElementById("startText"),
+      saveBtn: document.getElementById("saveBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      mainTitle: document.getElementById("mainTitle"),
+      mainSubtitle: document.getElementById("mainSubtitle"),
+      yesterdayMinutes: document.getElementById("yesterdayMinutes"),
+      streakDays: document.getElementById("streakDays"),
+      dailyGoalHours: document.getElementById("dailyGoalHours"),
+      dailyCircle: document.getElementById("dailyCircle"),
+      completedToday: document.getElementById("completedToday"),
+      monthTotal: document.getElementById("monthTotal"),
+      monthGoal: document.getElementById("monthGoal"),
+      planDiff: document.getElementById("planDiff"),
+      planBox: document.getElementById("planBox"),
+      requiredDaily: document.getElementById("requiredDaily"),
+      weekChart: document.getElementById("weekChart"),
+      performanceMessage: document.getElementById("performanceMessage"),
+      monthInput: document.getElementById("monthInput"),
+      monthlyGoalInput: document.getElementById("monthlyGoalInput"),
+      saveSettingsBtn: document.getElementById("saveSettingsBtn"),
+      manualDate: document.getElementById("manualDate"),
+      manualHours: document.getElementById("manualHours"),
+      manualMinutes: document.getElementById("manualMinutes"),
+      addManualBtn: document.getElementById("addManualBtn"),
+      taskInput: document.getElementById("taskInput"),
+      addTaskBtn: document.getElementById("addTaskBtn"),
+      tasksList: document.getElementById("tasksList"),
+      emptyTasks: document.getElementById("emptyTasks"),
+      historyList: document.getElementById("historyList"),
+      emptyHistory: document.getElementById("emptyHistory"),
+      foldersList: document.getElementById("foldersList"),
+      emptyFolders: document.getElementById("emptyFolders"),
+      openedFolderName: document.getElementById("openedFolderName"),
+      foldersCount: document.getElementById("foldersCount"),
+      allTimeHours: document.getElementById("allTimeHours"),
+      exportBtn: document.getElementById("exportBtn"),
+      importBtn: document.getElementById("importBtn"),
+      importFile: document.getElementById("importFile"),
+      clearMonthBtn: document.getElementById("clearMonthBtn"),
+      clearAllBtn: document.getElementById("clearAllBtn"),
+      toast: document.getElementById("toast")
+    };
+
+    const state = loadState();
+
+    let ticker = null;
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (!saved || typeof saved !== "object") throw new Error("Invalid data");
+
+        return {
+          mode: saved.mode === "stopwatch" ? "stopwatch" : "timer",
+          durationMinutes: Number(saved.durationMinutes) || 200,
+          monthlyGoalHours: Number(saved.monthlyGoalHours) || 240,
+          selectedMonth: saved.selectedMonth || getMonthKey(new Date()),
+          running: saved.running || {
+            active: false,
+            paused: false,
+            startedAt: null,
+            pausedAt: null,
+            totalPausedMs: 0,
+            elapsedBeforePauseMs: 0,
+            mode: "timer",
+            durationMinutes: 200
+          },
+          days: saved.days || {},
+          monthNotes: saved.monthNotes || {},
+          sessions: Array.isArray(saved.sessions) ? saved.sessions : [],
+          tasks: Array.isArray(saved.tasks) ? saved.tasks : []
+        };
+      } catch {
+        return {
+          mode: "timer",
+          durationMinutes: 200,
+          monthlyGoalHours: 240,
+          selectedMonth: getMonthKey(new Date()),
+          running: {
+            active: false,
+            paused: false,
+            startedAt: null,
+            pausedAt: null,
+            totalPausedMs: 0,
+            elapsedBeforePauseMs: 0,
+            mode: "timer",
+            durationMinutes: 200
+          },
+          days: {},
+          monthNotes: {},
+          sessions: [],
+          tasks: []
+        };
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function pad(number) {
+      return String(number).padStart(2, "0");
+    }
+
+    function getDateKey(date) {
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+    }
+
+    function getMonthKey(date) {
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+    }
+
+    function parseDateKey(key) {
+      const [year, month, day] = key.split("-").map(Number);
+      return new Date(year, month - 1, day);
+    }
+
+    function daysInMonth(monthKey) {
+      const [year, month] = monthKey.split("-").map(Number);
+      return new Date(year, month, 0).getDate();
+    }
+
+    function todayKey() {
+      return getDateKey(new Date());
+    }
+
+    function yesterdayKey() {
+      const date = new Date();
+      date.setDate(date.getDate() - 1);
+      return getDateKey(date);
+    }
+
+    function secondsToHours(seconds) {
+      return seconds / 3600;
+    }
+
+    function secondsToMinutes(seconds) {
+      return seconds / 60;
+    }
+
+    function formatClock(ms) {
+      const totalSeconds = Math.max(0, Math.floor(ms / 1000));
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      return `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+    }
+
+    function formatHours(seconds, digits = 1) {
+      return `${secondsToHours(seconds).toFixed(digits)}h`;
+    }
+
+    function formatMinutes(seconds) {
+      return Math.round(secondsToMinutes(seconds));
+    }
+
+    function monthDayKey(monthKey, day) {
+      return `${monthKey}-${pad(day)}`;
+    }
+
+    function formatMonthFolderName(monthKey) {
+      const [year, month] = monthKey.split("-").map(Number);
+      return `شهر ${month} سنة ${year}`;
+    }
+
+    function getMonthsWithData() {
+      const months = new Set();
+
+      Object.entries(state.days).forEach(([key, seconds]) => {
+        if ((Number(seconds) || 0) > 0 && /^\d{4}-\d{2}-\d{2}$/.test(key)) {
+          months.add(key.slice(0, 7));
+        }
+      });
+
+      state.sessions.forEach(session => {
+        const date = String(session.date || "");
+        if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+          months.add(date.slice(0, 7));
+        }
+      });
+
+      Object.keys(state.monthNotes || {}).forEach(monthKey => {
+        if (/^\d{4}-\d{2}$/.test(monthKey)) {
+          months.add(monthKey);
+        }
+      });
+
+      months.add(getMonthKey(new Date()));
+
+      return [...months].sort().reverse();
+    }
+
+    function getAllTimeSeconds() {
+      return Object.values(state.days).reduce((sum, seconds) => sum + (Number(seconds) || 0), 0);
+    }
+
+    function getMonthSessions(monthKey) {
+      return state.sessions.filter(session => String(session.date || "").startsWith(monthKey));
+    }
+
+    function saveMonthNote(monthKey, note) {
+      if (!state.monthNotes) state.monthNotes = {};
+      const clean = String(note || "").trim();
+
+      if (clean) {
+        state.monthNotes[monthKey] = clean;
+      } else {
+        delete state.monthNotes[monthKey];
+      }
+
+      saveState();
+    }
+
+    function getDaySeconds(key) {
+      return Number(state.days[key]) || 0;
+    }
+
+    function setDaySeconds(key, seconds) {
+      const clean = Math.max(0, Math.round(Number(seconds) || 0));
+      if (clean === 0) {
+        delete state.days[key];
+      } else {
+        state.days[key] = clean;
+      }
+    }
+
+    function addDaySeconds(key, seconds) {
+      setDaySeconds(key, getDaySeconds(key) + seconds);
+    }
+
+    function splitSecondsByDay(startMs, endMs) {
+      const result = {};
+      if (!startMs || !endMs || endMs <= startMs) return result;
+
+      let cursor = new Date(startMs);
+      const end = new Date(endMs);
+
+      while (cursor < end) {
+        const midnight = new Date(cursor);
+        midnight.setHours(24, 0, 0, 0);
+        const segmentEnd = midnight < end ? midnight : end;
+        const seconds = Math.round((segmentEnd - cursor) / 1000);
+        const key = getDateKey(cursor);
+        result[key] = (result[key] || 0) + seconds;
+        cursor = new Date(segmentEnd.getTime() + 1000);
+      }
+
+      return result;
+    }
+
+    function getCurrentElapsedMs() {
+      const r = state.running;
+
+      if (!r.active) return 0;
+      if (r.paused) return Number(r.elapsedBeforePauseMs) || 0;
+
+      return Date.now() - r.startedAt - (Number(r.totalPausedMs) || 0);
+    }
+
+    function getSessionDurationMsForSaving() {
+      const r = state.running;
+      const elapsed = getCurrentElapsedMs();
+
+      if (r.mode === "timer") {
+        return Math.min(elapsed, r.durationMinutes * 60 * 1000);
+      }
+
+      return elapsed;
+    }
+
+    function getDisplayMs() {
+      const r = state.running;
+
+      if (!r.active) {
+        return state.mode === "timer" ? state.durationMinutes * 60 * 1000 : 0;
+      }
+
+      const elapsed = getCurrentElapsedMs();
+
+      if (r.mode === "timer") {
+        return Math.max(0, r.durationMinutes * 60 * 1000 - elapsed);
+      }
+
+      return elapsed;
+    }
+
+    function startSession() {
+      state.running = {
+        active: true,
+        paused: false,
+        startedAt: Date.now(),
+        pausedAt: null,
+        totalPausedMs: 0,
+        elapsedBeforePauseMs: 0,
+        mode: state.mode,
+        durationMinutes: state.durationMinutes
+      };
+
+      saveState();
+      startTicker();
+      render();
+      toast("بدأت الجلسة. ركز وسيب العداد شغال.");
+    }
+
+    function pauseSession() {
+      const r = state.running;
+      if (!r.active || r.paused) return;
+
+      r.paused = true;
+      r.pausedAt = Date.now();
+      r.elapsedBeforePauseMs = getCurrentElapsedMs();
+
+      saveState();
+      render();
+      toast("تم إيقاف الجلسة مؤقتًا.");
+    }
+
+    function resumeSession() {
+      const r = state.running;
+      if (!r.active || !r.paused) return;
+
+      r.paused = false;
+      r.totalPausedMs += Date.now() - r.pausedAt;
+      r.pausedAt = null;
+
+      saveState();
+      startTicker();
+      render();
+      toast("رجعنا نكمل الجلسة.");
+    }
+
+    function resetSession() {
+      state.running = {
+        active: false,
+        paused: false,
+        startedAt: null,
+        pausedAt: null,
+        totalPausedMs: 0,
+        elapsedBeforePauseMs: 0,
+        mode: state.mode,
+        durationMinutes: state.durationMinutes
+      };
+
+      stopTicker();
+      saveState();
+      render();
+    }
+
+    function saveCurrentSession(auto = false) {
+      const r = state.running;
+      if (!r.active) return;
+
+      const now = Date.now();
+      const durationMs = getSessionDurationMsForSaving();
+
+      if (durationMs < 1000) {
+        resetSession();
+        toast("الجلسة قصيرة جدًا ومتحفظتش.");
+        return;
+      }
+
+      const effectiveStart = now - durationMs;
+      const parts = splitSecondsByDay(effectiveStart, now);
+
+      Object.entries(parts).forEach(([key, seconds]) => {
+        addDaySeconds(key, seconds);
+      });
+
+      const seconds = Math.round(durationMs / 1000);
+      state.sessions.unshift({
+        id: String(Date.now()),
+        date: getDateKey(new Date()),
+        startedAt: new Date(effectiveStart).toISOString(),
+        endedAt: new Date(now).toISOString(),
+        seconds,
+        mode: r.mode
+      });
+
+      state.sessions = state.sessions.slice(0, 200);
+
+      resetSession();
+      saveState();
+      render();
+
+      toast(auto ? "انتهى التايمر وتم حفظ الجلسة تلقائيًا." : "تم حفظ الجلسة في التقارير.");
+    }
+
+    function setMode(mode) {
+      if (state.running.active) {
+        toast("أنهي أو احفظ الجلسة الحالية قبل تغيير الوضع.");
+        return;
+      }
+
+      state.mode = mode;
+      saveState();
+      render();
+    }
+
+    function changeDuration(delta) {
+      if (state.running.active) return;
+
+      const next = Math.max(5, Math.min(720, state.durationMinutes + delta));
+      state.durationMinutes = next;
+      saveState();
+      render();
+    }
+
+    function getMonthTotalSeconds(monthKey) {
+      let total = 0;
+      const count = daysInMonth(monthKey);
+
+      for (let day = 1; day <= count; day++) {
+        total += getDaySeconds(monthDayKey(monthKey, day));
+      }
+
+      return total;
+    }
+
+    function getElapsedDayIndex(monthKey) {
+      const now = new Date();
+      const currentMonth = getMonthKey(now);
+
+      if (monthKey === currentMonth) return now.getDate();
+
+      const [selectedYear, selectedMonthNumber] = monthKey.split("-").map(Number);
+      const selected = new Date(selectedYear, selectedMonthNumber - 1, 1);
+      const current = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      if (selected < current) return daysInMonth(monthKey);
+      return 0;
+    }
+
+    function getRemainingDays(monthKey) {
+      const now = new Date();
+      const currentMonth = getMonthKey(now);
+      const totalDays = daysInMonth(monthKey);
+
+      if (monthKey === currentMonth) return totalDays - now.getDate() + 1;
+
+      const [selectedYear, selectedMonthNumber] = monthKey.split("-").map(Number);
+      const selected = new Date(selectedYear, selectedMonthNumber - 1, 1);
+      const current = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      return selected > current ? totalDays : 0;
+    }
+
+    function getPlanDiffSeconds(monthKey) {
+      const total = getMonthTotalSeconds(monthKey);
+      const planned = state.monthlyGoalHours * 3600 * (getElapsedDayIndex(monthKey) / daysInMonth(monthKey));
+      return total - planned;
+    }
+
+    function getStreak() {
+      const dailyGoalSeconds = getDailyGoalSeconds();
+      let streak = 0;
+      const cursor = new Date();
+
+      while (true) {
+        const key = getDateKey(cursor);
+        if (getDaySeconds(key) >= dailyGoalSeconds) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        } else {
+          break;
+        }
+      }
+
+      return streak;
+    }
+
+    function getDailyGoalSeconds() {
+      return (state.monthlyGoalHours / daysInMonth(state.selectedMonth)) * 3600;
+    }
+
+    function renderMode() {
+      const isTimer = state.mode === "timer";
+      const active = state.running.active;
+
+      el.timerModeBtn.classList.toggle("active", isTimer);
+      el.stopwatchModeBtn.classList.toggle("active", !isTimer);
+      el.timerSetup.classList.toggle("hidden", !isTimer || active);
+      el.runningTime.classList.toggle("hidden", !active && isTimer);
+      el.breakRow.classList.toggle("hidden", !isTimer);
+      el.durationValue.textContent = state.durationMinutes;
+
+      const breaks = el.skipBreaks.checked ? 0 : Math.max(0, Math.floor(state.durationMinutes / 25) - 1);
+      el.sessionMeta.textContent = isTimer
+        ? `You’ll have ${breaks} breaks`
+        : "Stopwatch mode: احسب وقتك لحد ما تحفظ الجلسة.";
+
+      el.mainTitle.textContent = active ? "Focus session is running" : "Get ready to focus";
+      el.mainSubtitle.textContent = isTimer
+        ? "Timer للجلسات المحددة. عند الانتهاء تقدر تحفظ الوقت في التقارير."
+        : "Stopwatch للعد المفتوح. ابدأ، أوقف مؤقتًا، ثم احفظ الجلسة.";
+    }
+
+    function renderControls() {
+      const r = state.running;
+      const active = r.active;
+      const paused = r.paused;
+
+      el.saveBtn.disabled = !active;
+      el.durationUp.disabled = active;
+      el.durationDown.disabled = active;
+
+      if (!active) {
+        el.startText.textContent = state.mode === "timer" ? "Start focus session" : "Start stopwatch";
+        el.startIcon.className = "play";
+      } else if (paused) {
+        el.startText.textContent = "Resume";
+        el.startIcon.className = "play";
+      } else {
+        el.startText.textContent = "Pause";
+        el.startIcon.className = "pause-icon";
+      }
+    }
+
+    function renderTimerDisplay() {
+      const displayMs = getDisplayMs();
+      el.runningTime.textContent = formatClock(displayMs);
+
+      if (state.running.active && state.running.mode === "timer") {
+        const remaining = state.running.durationMinutes * 60 * 1000 - getCurrentElapsedMs();
+
+        if (remaining <= 0) {
+          saveCurrentSession(true);
+        }
+      }
+    }
+
+    function renderDailyProgress() {
+      const today = todayKey();
+      const yesterday = yesterdayKey();
+      const todaySeconds = getDaySeconds(today);
+      const yesterdaySeconds = getDaySeconds(yesterday);
+      const dailyGoalSeconds = getDailyGoalSeconds();
+      const dailyGoalHours = secondsToHours(dailyGoalSeconds);
+      const percent = dailyGoalSeconds > 0 ? Math.min(1, todaySeconds / dailyGoalSeconds) : 0;
+      const degrees = percent * 360;
+
+      el.yesterdayMinutes.textContent = formatMinutes(yesterdaySeconds);
+      el.streakDays.textContent = getStreak();
+      el.dailyGoalHours.textContent = Math.max(1, Math.round(dailyGoalHours));
+      el.completedToday.textContent = `Completed: ${formatMinutes(todaySeconds)} minutes`;
+      el.dailyCircle.style.background = `conic-gradient(var(--blue) ${degrees}deg, #f4f4f6 ${degrees}deg)`;
+    }
+
+    function renderReports() {
+      const monthKey = state.selectedMonth;
+      const total = getMonthTotalSeconds(monthKey);
+      const goal = state.monthlyGoalHours * 3600;
+      const diff = getPlanDiffSeconds(monthKey);
+      const remainingSeconds = Math.max(0, goal - total);
+      const remainingDays = getRemainingDays(monthKey);
+      const requiredDaily = remainingDays > 0 ? remainingSeconds / remainingDays : 0;
+
+      el.monthTotal.textContent = formatHours(total);
+      el.monthGoal.textContent = `${state.monthlyGoalHours}h`;
+      el.planDiff.textContent = `${diff >= 0 ? "+" : "-"}${formatHours(Math.abs(diff))}`;
+      el.requiredDaily.textContent = formatHours(requiredDaily);
+
+      el.planBox.classList.remove("positive", "warning", "bad");
+      if (diff >= 0) {
+        el.planBox.classList.add("positive");
+        el.performanceMessage.textContent = "أداؤك جيد. أنت سابق أو مساوي للخطة الشهرية.";
+      } else if (diff >= -8 * 3600) {
+        el.planBox.classList.add("warning");
+        el.performanceMessage.textContent = "أنت متأخر شوية، بس الموضوع يتلحق. زود جلسة تركيز ثابتة يوميًا.";
+      } else {
+        el.planBox.classList.add("bad");
+        el.performanceMessage.textContent = "أنت بعيد عن الخطة. محتاج ترفع متوسطك اليومي أو تقلل أيام الراحة.";
+      }
+
+      drawWeekChart();
+    }
+
+    function drawWeekChart() {
+      const canvas = el.weekChart;
+      const ctx = canvas.getContext("2d");
+      const width = canvas.width;
+      const height = canvas.height;
+      const padding = { top: 24, right: 22, bottom: 38, left: 42 };
+      const plotWidth = width - padding.left - padding.right;
+      const plotHeight = height - padding.top - padding.bottom;
+      const labels = [];
+      const values = [];
+      const dailyGoal = secondsToHours(getDailyGoalSeconds());
+
+      for (let i = 6; i >= 0; i--) {
+        const date = new Date();
+        date.setDate(date.getDate() - i);
+        const key = getDateKey(date);
+        labels.push(date.toLocaleDateString("ar-EG", { weekday: "short" }));
+        values.push(secondsToHours(getDaySeconds(key)));
+      }
+
+      const max = Math.max(dailyGoal, ...values, 1) * 1.15;
+      const barGap = 14;
+      const barWidth = (plotWidth - barGap * 6) / 7;
+
+      ctx.clearRect(0, 0, width, height);
+
+      ctx.strokeStyle = "#e5e7eb";
+      ctx.lineWidth = 1;
+      ctx.font = "13px Segoe UI, sans-serif";
+
+      for (let i = 0; i <= 4; i++) {
+        const y = padding.top + (plotHeight * i / 4);
+        ctx.beginPath();
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(width - padding.right, y);
+        ctx.stroke();
+
+        const label = max - (max * i / 4);
+        ctx.fillStyle = "#7a808b";
+        ctx.textAlign = "left";
+        ctx.fillText(`${Math.round(label)}h`, 8, y + 4);
+      }
+
+      const goalY = padding.top + plotHeight - (dailyGoal / max) * plotHeight;
+      ctx.strokeStyle = "#b7791f";
+      ctx.setLineDash([8, 7]);
+      ctx.beginPath();
+      ctx.moveTo(padding.left, goalY);
+      ctx.lineTo(width - padding.right, goalY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      values.forEach((value, index) => {
+        const x = padding.left + index * (barWidth + barGap);
+        const barHeight = Math.max(2, (value / max) * plotHeight);
+        const y = padding.top + plotHeight - barHeight;
+
+        ctx.fillStyle = value >= dailyGoal ? "#18a058" : "#0067c0";
+        roundRect(ctx, x, y, barWidth, barHeight, 8);
+        ctx.fill();
+
+        ctx.fillStyle = "#555b66";
+        ctx.textAlign = "center";
+        ctx.fillText(labels[index], x + barWidth / 2, height - 14);
+      });
+    }
+
+    function roundRect(ctx, x, y, width, height, radius) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+    }
+
+    function renderTasks() {
+      el.tasksList.innerHTML = "";
+
+      state.tasks.forEach(task => {
+        const row = document.createElement("div");
+        row.className = `task ${task.done ? "done" : ""}`;
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = task.done;
+        checkbox.className = "check";
+        checkbox.addEventListener("change", () => {
+          task.done = checkbox.checked;
+          saveState();
+          renderTasks();
+        });
+
+        const text = document.createElement("div");
+        text.className = "task-text";
+        text.textContent = task.text;
+
+        const del = document.createElement("button");
+        del.textContent = "×";
+        del.title = "حذف";
+        del.addEventListener("click", () => {
+          state.tasks = state.tasks.filter(item => item.id !== task.id);
+          saveState();
+          renderTasks();
+        });
+
+        row.append(checkbox, text, del);
+        el.tasksList.appendChild(row);
+      });
+
+      el.emptyTasks.classList.toggle("hidden", state.tasks.length > 0);
+    }
+
+    function renderHistory() {
+      el.historyList.innerHTML = "";
+
+      state.sessions
+        .filter(session => String(session.date || "").startsWith(state.selectedMonth))
+        .slice(0, 12)
+        .forEach(session => {
+        const row = document.createElement("div");
+        row.className = "history-item";
+
+        const info = document.createElement("div");
+        const title = document.createElement("div");
+        title.textContent = session.mode === "timer" ? "Timer session" : "Stopwatch session";
+
+        const meta = document.createElement("small");
+        const start = new Date(session.startedAt);
+        meta.textContent = `${start.toLocaleDateString("ar-EG")} - ${start.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" })}`;
+
+        info.append(title, meta);
+
+        const time = document.createElement("div");
+        time.className = "history-time";
+        time.textContent = formatClock(session.seconds * 1000);
+
+        row.append(info, time);
+        el.historyList.appendChild(row);
+      });
+
+      el.emptyHistory.classList.toggle(
+        "hidden",
+        state.sessions.some(session => String(session.date || "").startsWith(state.selectedMonth))
+      );
+    }
+
+    function renderArchive() {
+      const months = getMonthsWithData();
+      el.foldersList.innerHTML = "";
+
+      el.openedFolderName.textContent = formatMonthFolderName(state.selectedMonth);
+      el.foldersCount.textContent = months.length;
+      el.allTimeHours.textContent = formatHours(getAllTimeSeconds());
+
+      months.forEach(monthKey => {
+        const total = getMonthTotalSeconds(monthKey);
+        const sessions = getMonthSessions(monthKey);
+        const note = (state.monthNotes && state.monthNotes[monthKey]) || "";
+        const daysCount = daysInMonth(monthKey);
+        const activeDays = Array.from({ length: daysCount }, (_, index) => monthDayKey(monthKey, index + 1))
+          .filter(key => getDaySeconds(key) > 0).length;
+
+        const folder = document.createElement("div");
+        folder.className = `month-folder ${monthKey === state.selectedMonth ? "active" : ""}`;
+
+        const top = document.createElement("div");
+        top.className = "folder-top";
+
+        const info = document.createElement("div");
+        const name = document.createElement("div");
+        name.className = "folder-name";
+
+        const icon = document.createElement("span");
+        icon.className = "folder-icon";
+
+        const title = document.createElement("span");
+        title.textContent = formatMonthFolderName(monthKey);
+
+        name.append(icon, title);
+
+        const meta = document.createElement("div");
+        meta.className = "folder-meta";
+        meta.textContent = `${formatHours(total)} • ${sessions.length} جلسة • ${activeDays} أيام مسجلة`;
+
+        info.append(name, meta);
+
+        const actions = document.createElement("div");
+        actions.className = "folder-actions";
+
+        const openBtn = document.createElement("button");
+        openBtn.className = "secondary";
+        openBtn.textContent = monthKey === state.selectedMonth ? "مفتوح" : "فتح التقرير";
+        openBtn.addEventListener("click", () => {
+          state.selectedMonth = monthKey;
+          saveState();
+          render();
+          toast(`تم فتح تقرير ${formatMonthFolderName(monthKey)}.`);
+          document.getElementById("reports").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+
+        const exportBtn = document.createElement("button");
+        exportBtn.className = "secondary";
+        exportBtn.textContent = "تصدير";
+        exportBtn.addEventListener("click", () => exportMonth(monthKey));
+
+        actions.append(openBtn, exportBtn);
+        top.append(info, actions);
+
+        const noteArea = document.createElement("textarea");
+        noteArea.className = "month-note";
+        noteArea.placeholder = "ملاحظاتك على الشهر ده: إيه اللي عطلك؟ إيه اللي اشتغل كويس؟ هتغير إيه الشهر الجاي؟";
+        noteArea.value = note;
+        noteArea.addEventListener("change", () => {
+          saveMonthNote(monthKey, noteArea.value);
+          toast(`تم حفظ ملاحظات ${formatMonthFolderName(monthKey)}.`);
+          renderArchive();
+        });
+
+        folder.append(top, noteArea);
+        el.foldersList.appendChild(folder);
+      });
+
+      el.emptyFolders.classList.toggle("hidden", months.length > 0);
+    }
+
+    function exportMonth(monthKey) {
+      const count = daysInMonth(monthKey);
+      const days = {};
+      for (let day = 1; day <= count; day++) {
+        const key = monthDayKey(monthKey, day);
+        if (getDaySeconds(key) > 0) {
+          days[key] = getDaySeconds(key);
+        }
+      }
+
+      const payload = {
+        folderName: formatMonthFolderName(monthKey),
+        month: monthKey,
+        monthlyGoalHours: state.monthlyGoalHours,
+        totalHours: secondsToHours(getMonthTotalSeconds(monthKey)),
+        note: (state.monthNotes && state.monthNotes[monthKey]) || "",
+        days,
+        sessions: getMonthSessions(monthKey)
+      };
+
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `folder-${monthKey}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast(`تم تصدير ${formatMonthFolderName(monthKey)}.`);
+    }
+
+    function renderSettings() {
+      el.monthInput.value = state.selectedMonth;
+      el.monthlyGoalInput.value = state.monthlyGoalHours;
+      el.manualDate.value = todayKey();
+    }
+
+    function render() {
+      renderMode();
+      renderControls();
+      renderTimerDisplay();
+      renderDailyProgress();
+      renderReports();
+      renderTasks();
+      renderHistory();
+      renderArchive();
+      renderSettings();
+    }
+
+    function startTicker() {
+      stopTicker();
+      ticker = setInterval(() => {
+        renderTimerDisplay();
+        renderDailyProgress();
+      }, 300);
+    }
+
+    function stopTicker() {
+      if (ticker) {
+        clearInterval(ticker);
+        ticker = null;
+      }
+    }
+
+    function toast(message) {
+      el.toast.textContent = message;
+      el.toast.classList.add("show");
+
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => {
+        el.toast.classList.remove("show");
+      }, 2800);
+    }
+
+    el.timerModeBtn.addEventListener("click", () => setMode("timer"));
+    el.stopwatchModeBtn.addEventListener("click", () => setMode("stopwatch"));
+    el.durationUp.addEventListener("click", () => changeDuration(5));
+    el.durationDown.addEventListener("click", () => changeDuration(-5));
+    el.skipBreaks.addEventListener("change", renderMode);
+
+    el.startPauseBtn.addEventListener("click", () => {
+      if (!state.running.active) {
+        startSession();
+      } else if (state.running.paused) {
+        resumeSession();
+      } else {
+        pauseSession();
+      }
+    });
+
+    el.saveBtn.addEventListener("click", () => saveCurrentSession(false));
+
+    el.resetBtn.addEventListener("click", () => {
+      if (state.running.active && !confirm("هل تريد إلغاء الجلسة الحالية بدون حفظ؟")) return;
+      resetSession();
+      toast("تمت إعادة الضبط.");
+    });
+
+    el.saveSettingsBtn.addEventListener("click", () => {
+      const goal = Number(el.monthlyGoalInput.value);
+
+      if (!Number.isFinite(goal) || goal <= 0) {
+        toast("هدف الشهر لازم يكون رقم أكبر من صفر.");
+        return;
+      }
+
+      state.monthlyGoalHours = Math.round(goal);
+      state.selectedMonth = el.monthInput.value || getMonthKey(new Date());
+
+      saveState();
+      render();
+      toast("تم حفظ الإعدادات.");
+    });
+
+    el.addManualBtn.addEventListener("click", () => {
+      const key = el.manualDate.value;
+      const hours = Math.max(0, Number(el.manualHours.value) || 0);
+      const minutes = Math.max(0, Number(el.manualMinutes.value) || 0);
+      const seconds = Math.round(hours * 3600 + minutes * 60);
+
+      if (!key) {
+        toast("اختار اليوم الأول.");
+        return;
+      }
+
+      if (seconds <= 0) {
+        toast("اكتب ساعات أو دقائق أكبر من صفر.");
+        return;
+      }
+
+      addDaySeconds(key, seconds);
+
+      state.sessions.unshift({
+        id: String(Date.now()),
+        date: key,
+        startedAt: new Date().toISOString(),
+        endedAt: new Date().toISOString(),
+        seconds,
+        mode: "manual"
+      });
+
+      state.sessions = state.sessions.slice(0, 200);
+
+      el.manualHours.value = "";
+      el.manualMinutes.value = "";
+
+      saveState();
+      render();
+      toast("تمت إضافة الوقت يدويًا.");
+    });
+
+    el.addTaskBtn.addEventListener("click", () => {
+      const text = el.taskInput.value.trim();
+
+      if (!text) {
+        toast("اكتب اسم المهمة الأول.");
+        return;
+      }
+
+      state.tasks.unshift({
+        id: String(Date.now()),
+        text,
+        done: false
+      });
+
+      el.taskInput.value = "";
+      saveState();
+      renderTasks();
+      toast("تمت إضافة المهمة.");
+    });
+
+    el.taskInput.addEventListener("keydown", event => {
+      if (event.key === "Enter") {
+        el.addTaskBtn.click();
+      }
+    });
+
+    el.exportBtn.addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `focus-hours-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      toast("تم تصدير نسخة احتياطية.");
+    });
+
+    el.importBtn.addEventListener("click", () => {
+      el.importFile.click();
+    });
+
+    el.importFile.addEventListener("change", event => {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+
+          if (!imported || typeof imported !== "object") {
+            throw new Error("Invalid backup");
+          }
+
+          Object.assign(state, {
+            mode: imported.mode === "stopwatch" ? "stopwatch" : "timer",
+            durationMinutes: Number(imported.durationMinutes) || 200,
+            monthlyGoalHours: Number(imported.monthlyGoalHours) || 240,
+            selectedMonth: imported.selectedMonth || getMonthKey(new Date()),
+            running: {
+              active: false,
+              paused: false,
+              startedAt: null,
+              pausedAt: null,
+              totalPausedMs: 0,
+              elapsedBeforePauseMs: 0,
+              mode: "timer",
+              durationMinutes: 200
+            },
+            days: imported.days || {},
+            monthNotes: imported.monthNotes || {},
+            sessions: Array.isArray(imported.sessions) ? imported.sessions : [],
+            tasks: Array.isArray(imported.tasks) ? imported.tasks : []
+          });
+
+          saveState();
+          render();
+          toast("تم استيراد البيانات. التايمر متوقف احتياطيًا.");
+        } catch {
+          toast("ملف الاستيراد غير صالح.");
+        }
+      };
+
+      reader.readAsText(file);
+      event.target.value = "";
+    });
+
+    el.clearMonthBtn.addEventListener("click", () => {
+      const monthKey = state.selectedMonth;
+      if (!confirm(`هل تريد مسح بيانات شهر ${monthKey}؟`)) return;
+
+      const count = daysInMonth(monthKey);
+      for (let day = 1; day <= count; day++) {
+        delete state.days[monthDayKey(monthKey, day)];
+      }
+
+      state.sessions = state.sessions.filter(session => !String(session.date || "").startsWith(monthKey));
+      if (state.monthNotes) delete state.monthNotes[monthKey];
+      saveState();
+      render();
+      toast("تم مسح بيانات الشهر.");
+    });
+
+    el.clearAllBtn.addEventListener("click", () => {
+      if (!confirm("هل تريد مسح كل البيانات؟ القرار ده نهائي.")) return;
+
+      localStorage.removeItem(STORAGE_KEY);
+
+      state.mode = "timer";
+      state.durationMinutes = 200;
+      state.monthlyGoalHours = 240;
+      state.selectedMonth = getMonthKey(new Date());
+      state.running = {
+        active: false,
+        paused: false,
+        startedAt: null,
+        pausedAt: null,
+        totalPausedMs: 0,
+        elapsedBeforePauseMs: 0,
+        mode: "timer",
+        durationMinutes: 200
+      };
+      state.days = {};
+      state.monthNotes = {};
+      state.sessions = [];
+      state.tasks = [];
+
+      saveState();
+      render();
+      toast("تم مسح كل البيانات.");
+    });
+
+    window.addEventListener("beforeunload", saveState);
+
+    const actualCurrentMonth = getMonthKey(new Date());
+    if (!state.running.active && state.selectedMonth !== actualCurrentMonth) {
+      state.selectedMonth = actualCurrentMonth;
+      saveState();
+    }
+
+    if (state.running.active && !state.running.paused) {
+      startTicker();
+    }
+
+    render();
+  </script>
+</body>
+</html>
